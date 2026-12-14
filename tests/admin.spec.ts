@@ -1,0 +1,74 @@
+import {expect,test,type Page} from '@playwright/test';
+const password=process.env.LOOP_ADMIN_TEST_PASSWORD!;
+async function signIn(page:Page){
+ await page.goto('/admin');
+ await expect(page.getByRole('heading',{name:'Admin sign-in'})).toBeVisible();
+ await page.getByLabel('Preview password').fill(password);
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Admin dashboard'})).toBeVisible();
+}
+test('admin reads and mutations require a local admin session',async({request,baseURL})=>{
+ expect((await request.get('/api/admin')).status()).toBe(401);
+ const headers={Origin:baseURL!};
+ const mutation=await request.post('/api/admin',{headers,data:{action:'listing',slug:'random-design',price_centavos:20000,stock:2,is_hidden:false}});
+ expect(mutation.status()).toBe(401);
+ expect((await request.post('/api/admin',{headers,data:{action:'login',password:'incorrect'}})).status()).toBe(401);
+ expect((await request.post('/api/admin',{data:{action:'login',password}})).status()).toBe(403);
+});
+test('mobile admin saves listing changes and sign-out removes access',async({page})=>{
+ await page.setViewportSize({width:375,height:812});await signIn(page);
+ await page.getByRole('button',{name:'Products',exact:true}).click();
+ const card=page.locator('form').filter({has:page.getByRole('heading',{name:'Random Design',exact:true})});
+ await card.getByLabel('Price (PHP)').fill('219.50');
+ await card.getByLabel('Stock').fill('4');
+ await card.getByLabel('Hide listing').check();
+ await card.getByRole('button',{name:'Save listing'}).click();
+ await expect(page.getByText('Sample listing updated.')).toBeVisible();
+ await page.goto('/#shop');await expect(page.getByRole('heading',{name:'Shop keychains'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Random Design',exact:true})).toHaveCount(0);
+ await page.goto('/admin');
+ await expect(page.getByRole('heading',{name:'Admin dashboard'})).toBeVisible();
+ await page.getByRole('button',{name:'Products',exact:true}).click();
+ await expect(card.getByLabel('Price (PHP)')).toHaveValue('219.5');
+ await expect(card.getByLabel('Stock')).toHaveValue('4');
+ await card.getByLabel('Price (PHP)').fill('199');
+ await card.getByLabel('Stock').fill('10');
+ await card.getByLabel('Hide listing').uncheck();
+ await card.getByRole('button',{name:'Save listing'}).click();
+ await expect(page.getByText('Sample listing updated.')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole('button',{name:'Sign out'}).click();
+ await expect(page.getByRole('heading',{name:'Admin sign-in'})).toBeVisible();
+ expect((await page.request.get('/api/admin')).status()).toBe(401);
+});
+test('staff can pack, ship and mark test COD collected after delivery',async({page,request,baseURL})=>{
+ const start=await request.post('/api/checkout',{data:{action:'start',plan:'cod',zone:'metro',lines:[{slug:'small-hirono',quantity:1}]}});
+ expect(start.ok()).toBeTruthy();const {order,token}=await start.json();
+ await signIn(page);
+ const card=page.locator('article').filter({hasText:order.id.slice(0,13).toUpperCase()});
+ expect((await page.request.post('/api/admin',{headers:{Origin:baseURL!},data:{action:'fulfillment',id:order.id,stage:'unfulfilled',tracking:'',collect:true}})).status()).toBe(409);
+ await card.getByRole('button',{name:'Start packing'}).click();
+ await expect(card.getByRole('button',{name:'Mark shipped'})).toBeVisible();
+ await card.getByLabel('Test tracking reference').fill('DEMO TRACK 123');
+ await card.getByRole('button',{name:'Mark shipped'}).click();
+ await card.getByRole('button',{name:'Mark delivered'}).click();
+ await card.getByRole('button',{name:'Mark test COD collected'}).click();
+ await expect(page.getByText('Simulated COD marked collected.')).toBeVisible();
+ const restored=await request.post('/api/checkout',{data:{action:'status',token}});
+ expect((await restored.json()).order).toMatchObject({fulfillment:'delivered',tracking:'DEMO TRACK 123',status:'paid',paid:30900});
+});
+test('sample quote arrives in the inbox and staff can price it',async({page})=>{
+ await page.goto('/#custom');
+ await page.getByLabel('Describe your idea').fill('Admin test: a lavender cat charm');
+ await page.getByRole('button',{name:'Try a quote request'}).click();
+ await expect(page.getByText('It is in the Admin inbox.',{exact:false})).toBeVisible();
+ await signIn(page);
+ await page.getByRole('button',{name:'Custom requests',exact:true}).click();
+ const form=page.locator('form').filter({hasText:'Admin test: a lavender cat charm'});
+ await form.getByLabel('Request status').selectOption('quoted');
+ await form.getByLabel('Quote price (PHP)').fill('650');
+ await form.getByLabel('Lead time (days)').fill('5');
+ await form.getByRole('button',{name:'Save request'}).click();
+ await expect(page.getByText('Sample request updated.')).toBeVisible();
+ await expect(form.getByLabel('Request status')).toHaveValue('quoted');
+});

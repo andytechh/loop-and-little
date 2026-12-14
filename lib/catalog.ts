@@ -1,4 +1,4 @@
-export type Product={slug:string;name:string;category:'small'|'large'|'random';description:string;price_centavos:number;stock:number};
+export type Product={slug:string;name:string;category:'small'|'large'|'random';description:string;price_centavos:number;stock:number;photo?:string;is_hidden?:boolean};
 export const demoProducts:Product[]=[
  {slug:'small-hirono',name:'Small Hirono',category:'small',description:'A pocket-sized clay collectible. Sample listing.',price_centavos:24900,stock:8},
  {slug:'large-hirono',name:'Large Hirono',category:'large',description:'A bigger clay collectible with more room for detail. Sample listing.',price_centavos:39900,stock:5},

@@ -5,3 +5,7 @@ node_modules/
 test-results/
 playwright-report/
 *.tsbuildinfo
+.loop-test/
+.next-loop-test/
+.next-loop-admin/
+.next-loop-admin-b/
