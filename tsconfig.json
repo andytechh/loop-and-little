@@ -28,9 +28,14 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-loop-test/types/**/*.ts",
+    ".next-loop-test/dev/types/**/*.ts",
+    ".next-loop-admin-b/types/**/*.ts",
+    ".next-loop-admin-b/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "supabase/functions"
   ]
 }

@@ -17,3 +17,20 @@ main{max-width:1180px;margin:auto;padding:24px clamp(16px,4vw,44px) 48px;min-hei
 @media (max-width:475px){nav{flex-wrap:wrap;column-gap:8px;row-gap:0;padding-block:5px}.brand{font-size:14px}.tools{margin-left:auto}.links{order:3;width:100%;padding:3px 1px 6px}.hero{grid-template-columns:1fr}.hero-visual{height:145px;min-height:0}.art-hero{--w:302%;--h:229%;--x:59%;--y:16.6%}.lineitem{grid-template-columns:48px minmax(0,1fr) auto;gap:7px}.qty{gap:4px}.qty button{width:32px}.field-row{grid-template-columns:1fr}.actions .btn{padding-inline:9px}.cardcopy .btn{font-size:13px}}
 
 .mobile-total{display:none}@media(max-width:760px){.mobile-total{display:flex;border-top:1px solid var(--line);padding-top:12px}}
+
+
+/* Product detail view uses the same restrained layout as the catalog. */
+.detail-art{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#f0e4f0;min-width:0}
+.detail-art .product-photo{aspect-ratio:1.18;max-height:530px;object-fit:contain}
+.detail-art .art{border-radius:0;aspect-ratio:1.18}
+.product-title{display:grid;gap:8px;overflow-wrap:anywhere}
+.product-price{font-size:clamp(20px,2.4vw,26px)}
+.product-context{background:#f6eef5;border-radius:10px;padding:11px 12px;overflow-wrap:anywhere}
+.product-context.section-stack{gap:4px}
+.product-trail,.product-context{font-size:14px}
+.detail-quantity{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:230px}
+.detail-quantity .qty button{width:44px;height:44px}
+.detail-quantity .qty button:disabled{opacity:.45;cursor:not-allowed}
+.detail-quantity output{min-width:2ch;text-align:center}
+.detail-card-link{display:block;color:inherit}
+.detail-card-link:focus-visible{outline-offset:-3px}

@@ -1,7 +1,8 @@
 import type {NextRequest} from 'next/server';
 import {z} from 'zod';
 import {adminEnabled,isLocalMutation} from '../../../lib/admin-auth';
-import {addDemoQuote} from '../../../lib/demo-admin-data';
+import {bindPreviewQuote,hasCustomer} from '../../../lib/preview-customer';
+import {submitClay} from '../../../lib/clay-handoff';
 import {cleanImage,maxUpload} from '../../../lib/demo-media';
 import {bad,InputError,json,readForm,readJson} from '../../../lib/request-body';
 import {idea,issue} from '../../../lib/validation';
@@ -23,7 +24,8 @@ export async function POST(req:NextRequest){
   }else data=await readJson(req,12000);
   const parsed=schema.safeParse(data);
   if(!parsed.success)throw new InputError(issue(parsed.error,'Enter a short description of your sample request.'));
-  const q=addDemoQuote(parsed.data.idea,photo?await cleanImage(photo):undefined);
-  return q?json({id:q.id},201):json({error:'The local sample inbox is full.'},409);
+  const q=await submitClay(parsed.data.idea,photo?await cleanImage(photo):undefined);
+  if(q&&hasCustomer(req))bindPreviewQuote(q.id);
+  return q?json(q,201):json({error:'The local sample inbox is full.'},409);
  }catch(e){return bad(e,'Could not save the sample request.');}
 }

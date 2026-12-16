@@ -6,7 +6,7 @@ import {Customers,ListingFields,ProductPhoto} from './management';
 import type {DemoQuote,Fulfillment} from '../../lib/demo-admin-data';
 import type {TestOrder} from '../../lib/test-orders';
 
-type Dashboard={products:Product[];orders:TestOrder[];quotes:DemoQuote[];customers:Customer[]};
+type Dashboard={products:Product[];orders:TestOrder[];quotes:DemoQuote[];customers:Customer[];connectedClay?:boolean};
 const emptyDashboard:Dashboard={products:[],orders:[],quotes:[],customers:[]};
 const stages:Fulfillment[]=['unfulfilled','packing','shipped','delivered'];
 const names={unfulfilled:'Not packed',packing:'Packing',shipped:'Shipped',delivered:'Delivered'};
@@ -46,7 +46,7 @@ export function Admin(){
    if('products' in r.data)setData(r.data);
    if('password' in payload)await refresh();
    if((payload as {action?:string}).action==='logout'){setData(emptyDashboard);setMode('login');}
-   if(notice)setMessage(notice);
+   if(notice)setMessage(notice+(r.data.previewMailCaptured?' Test email added to the customer inbox.':''));
    return true;
   }catch(e){setError(e instanceof Error?e.message:'Try again.');return false;}finally{setBusy(false);}
  }
@@ -100,7 +100,7 @@ export function Admin(){
     </article>)}</div>
    </section>}
    {tab==='Customers'&&<Customers rows={data.customers} busy={busy} action={action}/>}
-   {tab==='Custom requests'&&<section className="section-stack"><div><h2>Sample requests</h2><p className="note">Quotes stay in this preview. Saving a quote does not notify the shopper.</p></div>
+   {tab==='Custom requests'&&<section className="section-stack"><div><h2>Sample requests</h2><p className="note">{data.connectedClay?'Test requests and private photos are stored in Supabase. Mark a quote Quoted to show the price and lead time in the shopper’s test status. No email is sent.':'Quotes stay in this preview. Saving a quote does not notify the shopper.'}</p></div>
     {data.quotes.length===0&&<p className="panel muted">No sample requests yet. Send one from Custom Clay in this preview.</p>}
     {data.quotes.map(q=><form key={q.id+q.state+q.price_centavos+q.lead_days} className="panel field-stack" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action({action:'quote',id:q.id,state:f.get('state'),price_centavos:f.get('price')?units(f.get('price')):null,lead_days:f.get('lead')?Number(f.get('lead')):null},'Sample request updated.');}}>
      <div className="row admin-section-top"><h3>{displayId(q.id)}</h3><span className="admin-tag">{q.state}</span></div><p className="admin-idea">{q.idea}</p>

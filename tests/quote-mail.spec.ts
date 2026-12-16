@@ -1,0 +1,40 @@
+import {expect,test} from '@playwright/test';
+test('test customer receives a quote in a private preview mailbox exactly once',async({browser,baseURL,request})=>{
+ expect((await request.get('/api/preview-customer')).status()).toBe(401);
+ const shopper=await browser.newContext({viewport:{width:390,height:844}});
+ const staff=await browser.newContext();
+ try{
+  const buyer=await shopper.newPage();await buyer.goto('/preview-customer');
+  await buyer.getByLabel('Test customer password').fill(process.env.LOOP_TEST_CUSTOMER_PASSWORD!);
+  await buyer.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(buyer.getByRole('heading',{name:'Test customer inbox'})).toBeVisible();
+  await buyer.getByRole('link',{name:'Request a Custom Clay quote'}).click();
+  const idea='Synthetic quote email test '+Date.now();
+  await buyer.getByLabel('Describe your idea').fill(idea);
+  const wait=buyer.waitForResponse(r=>r.url().endsWith('/api/custom-demo'));
+  await buyer.getByRole('button',{name:'Try a quote request'}).click();
+  const response=await wait;expect(response.status()).toBe(201);
+  const {id}=await response.json();
+  const admin=await staff.newPage();await admin.goto('/admin');
+  await admin.getByLabel('Preview password').fill(process.env.LOOP_ADMIN_TEST_PASSWORD!);
+  await admin.getByRole('button',{name:'Sign in',exact:true}).click();
+  await admin.getByRole('button',{name:'Custom requests',exact:true}).click();
+  const form=admin.locator('form').filter({hasText:idea});
+  await form.getByLabel('Request status').selectOption('quoted');
+  await form.getByLabel('Quote price (PHP)').fill('540');
+  await form.getByLabel('Lead time (days)').fill('4');
+  await form.getByRole('button',{name:'Save request'}).click();
+  await expect(admin.getByText('Test email added to the customer inbox.',{exact:false})).toBeVisible();
+  expect((await staff.request.get('/api/preview-customer')).status()).toBe(401);
+  expect((await staff.request.post('/api/admin',{headers:{Origin:baseURL!},data:{action:'quote',id,state:'quoted',price_centavos:54000,lead_days:4}})).ok()).toBeTruthy();
+  await buyer.goto('/preview-customer');
+  const message=buyer.locator('article').filter({hasText:id});
+  await expect(message).toHaveCount(1);
+  await expect(message.getByRole('heading',{name:'Your Loop & Little Custom Clay quote'})).toBeVisible();
+  await expect(message).toContainText('Estimated lead time: 4 days');
+  await expect(message).toContainText('clay-preview@example.test');
+  await buyer.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(buyer.getByRole('heading',{name:'Test customer sign-in'})).toBeVisible();
+  expect((await shopper.request.get('/api/preview-customer')).status()).toBe(401);
+ }finally{await staff.close();await shopper.close();}
+});

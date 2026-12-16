@@ -1,6 +1,7 @@
 import type {NextRequest} from 'next/server';
 import {z} from 'zod';
 import {ADMIN_COOKIE,adminEnabled,hasAdminSession,isLocalMutation,localAdminHost} from '../../../../lib/admin-auth';
+import {clayPhoto} from '../../../../lib/clay-handoff';
 import {readCatalog} from '../../../../lib/supabase';
 import {cleanImage,getPhoto,maxUpload,photoResponse,savePhoto} from '../../../../lib/demo-media';
 import {withLocalTestDb} from '../../../../lib/test-orders';
@@ -16,7 +17,7 @@ export async function GET(req:NextRequest){
  const blocked=guard(req);if(blocked)return blocked;
  const quote=key.safeParse(req.nextUrl.searchParams.get('quote')),product=slug.safeParse(req.nextUrl.searchParams.get('product'));
  if(quote.success===product.success)return json({error:'Invalid image reference.'},400);
- try{const bytes=quote.success?getPhoto('quote',quote.data):product.success?getPhoto('product',product.data):undefined;return bytes?photoResponse(bytes):json({error:'Image not found.'},404);}
+ try{const bytes=quote.success?await clayPhoto(quote.data):product.success?getPhoto('product',product.data):undefined;return bytes?photoResponse(bytes):json({error:'Image not found.'},404);}
  catch(e){return bad(e,'Could not load the photo.');}
 }
 export async function POST(req:NextRequest){

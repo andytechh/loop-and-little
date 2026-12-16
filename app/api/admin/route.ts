@@ -1,8 +1,10 @@
 import type {NextRequest} from 'next/server';
 import {z} from 'zod';
 import {ADMIN_COOKIE,ADMIN_TTL,adminEnabled,hasAdminSession,isLocalMutation,localAdminHost,makeAdminSession,passwordMatches} from '../../../lib/admin-auth';
-import {listDemoQuotes,listTestOrders,saveListingDetails,setListing,updateDemoQuote,updateFulfillment} from '../../../lib/demo-admin-data';
+import {listTestOrders,saveListingDetails,setListing,updateFulfillment} from '../../../lib/demo-admin-data';
 import {customers,createCustomer,customerState} from '../../../lib/demo-customers';
+import {captureQuoteMail,ensureClayCustomer} from '../../../lib/preview-customer';
+import {connectedClay,listClay,updateClay} from '../../../lib/clay-handoff';
 import {readCatalog} from '../../../lib/supabase';
 import {category,displayName,email,issue,price,slug,stock} from '../../../lib/validation';
 import {bad,json,InputError,readJson} from '../../../lib/request-body';
@@ -26,8 +28,9 @@ const signedIn=(req:NextRequest)=>hasAdminSession(req.cookies.get(ADMIN_COOKIE)?
 const statusCookie=(req:NextRequest,maxAge:number)=>({httpOnly:true,secure:req.nextUrl.protocol==='https:',sameSite:'strict' as const,maxAge,path:'/api/admin'});
 let failures=0,resetAt=0;
 async function dashboard(){
- const catalog=await readCatalog(true);
- return {products:catalog.products,orders:listTestOrders(),quotes:listDemoQuotes(),customers:customers()};
+ ensureClayCustomer();
+ const [catalog,quotes]=await Promise.all([readCatalog(true),listClay()]);
+ return {products:catalog.products,orders:listTestOrders(),quotes,customers:customers(),connectedClay:connectedClay()};
 }
 export async function GET(req:NextRequest){
  if(!accessible(req))return error('Admin preview is not available.',404);
@@ -50,6 +53,7 @@ export async function POST(req:NextRequest){
   }
   if(a.action==='logout'){const r=json({ok:true});r.cookies.set(ADMIN_COOKIE,'',statusCookie(req,0));return r;}
   if(!signedIn(req))return error('Sign in to make changes.',401);
+  let previewMailCaptured=false;
   if(a.action==='listing'||a.action==='create-listing'){
    const exists=(await readCatalog(true)).products.some(p=>p.slug===a.slug);
    if(a.action==='create-listing'&&exists)throw new InputError('Another listing already uses that link.',409);
@@ -60,12 +64,13 @@ export async function POST(req:NextRequest){
    if(f)return error(f,409);
   }else if(a.action==='quote'){
    if(a.state==='quoted'&&(a.price_centavos===null||a.lead_days===null))throw new InputError('Add the quote price and lead time before marking it quoted.');
-   if(!updateDemoQuote(a.id,a.state,a.price_centavos,a.lead_days))throw new InputError('Sample request not found.',404);
+   if(!await updateClay(a.id,a.state,a.price_centavos,a.lead_days))throw new InputError('Sample request not found.',404);
+   if(a.state==='quoted'&&a.price_centavos!==null&&a.lead_days!==null)previewMailCaptured=captureQuoteMail(a.id,a.price_centavos,a.lead_days);
   }else if(a.action==='customer-add'){
    createCustomer(a.name,a.email);
   }else{
    customerState(a.id,a.state);
   }
-  return json(await dashboard());
+  return json({...await dashboard(),previewMailCaptured});
  }catch(e){return bad(e,'The admin change could not be saved.');}
 }

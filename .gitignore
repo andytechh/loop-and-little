@@ -9,3 +9,5 @@ playwright-report/
 .next-loop-test/
 .next-loop-admin/
 .next-loop-admin-b/
+
+supabase/.temp/

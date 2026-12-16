@@ -11,7 +11,15 @@ mkdirSync(dir,{recursive:true,mode:0o700});
 try{writeFileSync(file,randomBytes(24).toString('hex')+'\n',{flag:'wx',mode:0o600});}catch(e){if(e.code!=='EEXIST')throw e;}
 const password=readFileSync(file,'utf8').trim();
 if(!/^[a-f0-9]{48}$/.test(password))throw new Error('Unexpected local preview password format.');
-const options={stdio:'inherit',env:{...process.env,SHOP_DEMO_MODE:'true',SHOP_DEMO_ADMIN_ENABLED:'true',SHOP_DEMO_ADMIN_PASSWORD:password,SHOP_TEST_ORDER_BACKEND:'local',NEXT_PUBLIC_ENABLE_STORE_AUTH:'',LOOP_ADMIN_PREVIEW_DIST:'1',NEXT_TELEMETRY_DISABLED:'1'}};
+const customerFile=join(dir,'customer-preview-password');
+try{writeFileSync(customerFile,randomBytes(24).toString('hex')+'\n',{flag:'wx',mode:0o600});}catch(e){if(e.code!=='EEXIST')throw e;}
+const customerPassword=readFileSync(customerFile,'utf8').trim();
+if(!/^[a-f0-9]{48}$/.test(customerPassword))throw new Error('Invalid test customer password format.');
+const clayFile=join(dir,'clay-bridge-token');
+let clayToken='';
+try{clayToken=readFileSync(clayFile,'utf8').trim();}catch(e){if(e.code!=='ENOENT')throw e;}
+if(clayToken&&!/^[a-f0-9]{64}$/.test(clayToken))throw new Error('Invalid local Custom Clay preview credential.');
+const options={stdio:'inherit',env:{...process.env,SHOP_DEMO_MODE:'true',SHOP_DEMO_ADMIN_ENABLED:'true',SHOP_DEMO_ADMIN_PASSWORD:password,SHOP_TEST_CUSTOMER_PASSWORD:customerPassword,SHOP_TEST_ORDER_BACKEND:'local',SHOP_TEST_CLAY_BACKEND:clayToken?'supabase':'local',SHOP_TEST_CLAY_TOKEN:clayToken,NEXT_PUBLIC_ENABLE_STORE_AUTH:'',LOOP_ADMIN_PREVIEW_DIST:'1',NEXT_TELEMETRY_DISABLED:'1'}};
 const next=resolve('node_modules','next','dist','bin','next');
 function run(args){
  const r=spawnSync(process.execPath,[next,...args],options);
