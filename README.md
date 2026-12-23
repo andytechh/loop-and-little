@@ -1,6 +1,16 @@
-# Loop & Little � first development build
+# Loop & Little
 
-Separate from Starlight Booth. This is a local development preview, not a production store. The placeholder photos, listings, inventory counts, shipping prices and quote values are for demonstration only. Test checkout cannot charge money, send email, create real orders, or submit live orders. Delivery fields stay in the current tab's memory. The development server persists test order amount and status without saving names, addresses, email, phone numbers, or card information. Cart selections are stored on that browser.
+Loop & Little is a storefront prototype for trying a shopping journey from product selection to checkout. It lets a shopper review a cart and explore delivery estimates, and gives staff a separate preview of order management.
+
+## Try the shopping flow
+
+1. Add a sample product to the cart. Refresh the page in the same browser to see the saved selection.
+2. Review the cart and enter sample delivery details to see the estimated shipping cost.
+3. Complete a test checkout. Compare the test order status with the local staff preview described below.
+
+## Demo limits
+
+This is a local development preview, not a production store. The placeholder photos, listings, inventory counts, shipping prices and quote values are for demonstration only. Test checkout cannot charge money, send email, create real orders, or submit live orders. Delivery fields stay in the current tab's memory. The development server persists test order amount and status without saving names, addresses, email, phone numbers, or card information. Cart selections are stored on that browser.
 
 ## Run
 
